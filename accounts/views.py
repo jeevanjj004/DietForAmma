@@ -1,49 +1,139 @@
-from django.shortcuts import render
+from django.contrib.auth import get_user_model, authenticate
 
-# Create your views here.
-from rest_framework.views import APIView
+from rest_framework import generics, status
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from rest_framework import status
-from .serializers import RegisterSerializer
+from rest_framework.views import APIView
 
+from rest_framework_simplejwt.tokens import RefreshToken
 
-
-
-from rest_framework.permissions import IsAuthenticated
 from .models import PregnancyProfile
-from .serializers import PregnancyProfileSerializer
-class RegisterView(APIView):
-    def post(self, request):
-        serializer = RegisterSerializer(data=request.data)
+from .serializers import (
+    UserProfileSerializer,
+    PregnancyProfileSerializer,
+)
 
-        if serializer.is_valid():
-            serializer.save()
+User = get_user_model()
+
+
+# -------------------------
+# Register
+# -------------------------
+class RegisterView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        username = request.data.get("username")
+        email = request.data.get("email")
+        password = request.data.get("password")
+
+        if User.objects.filter(username=username).exists():
             return Response(
-                {"message": "Account created successfully"},
-                status=status.HTTP_201_CREATED
+                {"error": "Username already exists"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(email=email).exists():
+            return Response(
+                {"error": "Email already exists"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-class PregnancyProfileView(APIView):
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            password=password,
+        )
+
+        refresh = RefreshToken.for_user(user)
+
+        return Response(
+            {
+                "refresh": str(refresh),
+                "access": str(refresh.access_token),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+# -------------------------
+# Login
+# -------------------------
+class LoginView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        username = request.data.get("username")
+        password = request.data.get("password")
+
+        user = authenticate(
+            username=username,
+            password=password,
+        )
+
+        if user is None:
+            return Response(
+                {"error": "Invalid credentials"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        refresh = RefreshToken.for_user(user)
+
+        return Response(
+            {
+                "refresh": str(refresh),
+                "access": str(refresh.access_token),
+            }
+        )
+
+
+# -------------------------
+# User Profile
+# -------------------------
+class ProfileView(generics.RetrieveAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = UserProfileSerializer
+
+    def get_object(self):
+        return self.request.user
+
+
+# -------------------------
+# Pregnancy Profile
+# -------------------------
+class PregnancyProfileView(generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = PregnancyProfileSerializer
+
+    def get_object(self):
+        profile, created = PregnancyProfile.objects.get_or_create(
+            user=self.request.user,
+            defaults={
+                "age": 0,
+                "height": 0,
+                "weight": 0,
+                "current_pregnancy_day": 1,
+            },
+        )
+
+        return profile
+
+
+class SaveFCMTokenView(APIView):
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
-        try:
-            profile = PregnancyProfile.objects.get(user=request.user)
-            serializer = PregnancyProfileSerializer(profile)
-            return Response(serializer.data)
-        except PregnancyProfile.DoesNotExist:
+    def post(self, request):
+        token = request.data.get("fcm_token")
+
+        if not token:
             return Response(
-                {"message": "Profile not found"},
-                status=status.HTTP_404_NOT_FOUND
+                {"error": "FCM token required"},
+                status=400,
             )
 
-    def post(self, request):
-        serializer = PregnancyProfileSerializer(data=request.data)
+        request.user.fcm_token = token
+        request.user.save(update_fields=["fcm_token"])
 
-        if serializer.is_valid():
-            serializer.save(user=request.user)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        return Response({
+            "success": True,
+        })

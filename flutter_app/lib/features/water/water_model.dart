@@ -1,22 +1,50 @@
 class WaterModel {
-  final int todayMl;
-  final int goalMl;
-  final int percentage;
-  final int count;
+  final int id;
+  final int amount;
+  final String intakeTime;
+  final String intakeDate;
 
   WaterModel({
-    required this.todayMl,
-    required this.goalMl,
-    required this.percentage,
-    required this.count,
+    required this.id,
+    required this.amount,
+    required this.intakeTime,
+    required this.intakeDate,
   });
 
   factory WaterModel.fromJson(Map<String, dynamic> json) {
     return WaterModel(
-      todayMl: json["today_ml"],
-      goalMl: json["goal_ml"],
+      id: json["id"],
+      amount: json["amount"],
+      intakeTime: json["intake_time"],
+      intakeDate: json["intake_date"],
+    );
+  }
+}
+
+class WaterTodayModel {
+  final int goal;
+  final int total;
+  final int remaining;
+  final int percentage;
+  final List<WaterModel> history;
+
+  WaterTodayModel({
+    required this.goal,
+    required this.total,
+    required this.remaining,
+    required this.percentage,
+    required this.history,
+  });
+
+  factory WaterTodayModel.fromJson(Map<String, dynamic> json) {
+    return WaterTodayModel(
+      goal: json["goal"],
+      total: json["total"],
+      remaining: json["remaining"],
       percentage: json["percentage"],
-      count: json["count"],
+      history: (json["history"] as List)
+          .map((e) => WaterModel.fromJson(e))
+          .toList(),
     );
   }
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "372387417982",
+    "project_id": "ammacare-89b27",
+    "storage_bucket": "ammacare-89b27.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:372387417982:android:6d45cf678277b0518f2d2f",
+        "android_client_info": {
+          "package_name": "com.ammacare.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBo01O3I0ygJwZdti-e1V5Pyr7-r1DYUIo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

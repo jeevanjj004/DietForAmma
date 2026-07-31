@@ -11,92 +11,107 @@ class WaterWidget extends StatefulWidget {
 }
 
 class _WaterWidgetState extends State<WaterWidget> {
-
-  late Future<WaterModel> water;
+  late Future<WaterTodayModel> future;
 
   @override
   void initState() {
     super.initState();
-    water = WaterService().getToday();
+    load();
+  }
+
+  void load() {
+    future = WaterService().fetchToday();
   }
 
   Future<void> refresh() async {
     setState(() {
-      water = WaterService().getToday();
+      load();
+    });
+  }
+
+  Future<void> add(int amount) async {
+    await WaterService().addWater(amount);
+
+    setState(() {
+      load();
+    });
+  }
+
+  Future<void> undo() async {
+    await WaterService().undoLast();
+
+    setState(() {
+      load();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-
-    return FutureBuilder<WaterModel>(
-      future: water,
+    return FutureBuilder<WaterTodayModel>(
+      future: future,
       builder: (context, snapshot) {
-
-        if (!snapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(),
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Card(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: Center(
+                child: CircularProgressIndicator(),
+              ),
+            ),
           );
         }
 
-        final data = snapshot.data!;
+        if (snapshot.hasError) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(snapshot.error.toString()),
+            ),
+          );
+        }
 
-        double level = data.percentage / 100;
+        final water = snapshot.data!;
 
         return Card(
           elevation: 5,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(25),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
 
-                const Text(
-                  "Water Tracker 💧",
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.water_drop,
+                      color: Colors.blue,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      "Today's Water",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 20,
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 20),
 
-                SizedBox(
-                  height: 220,
-                  width: 90,
-                  child: Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-
-                      Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(50),
-                          border: Border.all(
-                            color: Colors.blue,
-                            width: 3,
-                          ),
-                        ),
-                      ),
-
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 700),
-                        curve: Curves.easeInOut,
-                        height: 220 * level,
-                        decoration: BoxDecoration(
-                          color: Colors.blue,
-                          borderRadius: BorderRadius.circular(45),
-                        ),
-                      ),
-                    ],
-                  ),
+                LinearProgressIndicator(
+                  value: water.percentage / 100,
+                  minHeight: 12,
+                  borderRadius: BorderRadius.circular(20),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
 
                 Text(
-                  "${data.todayMl} ml / ${data.goalMl} ml",
+                  "${water.total} ml / ${water.goal} ml",
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -104,43 +119,68 @@ class _WaterWidgetState extends State<WaterWidget> {
                 ),
 
                 Text(
-                  "${data.percentage}% Completed",
+                  "${water.remaining} ml remaining",
                 ),
 
                 const SizedBox(height: 20),
 
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
                   children: [
 
-                    ElevatedButton.icon(
-                      onPressed: () async {
-
-                        await WaterService().addWater(250);
-
-                        refresh();
-
-                      },
-                      icon: const Icon(Icons.add),
-                      label: const Text("250 ml"),
+                    ElevatedButton(
+                      onPressed: () => add(250),
+                      child: const Text("+250 ml"),
                     ),
 
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                      ),
-                      onPressed: () async {
+                    ElevatedButton(
+                      onPressed: () => add(500),
+                      child: const Text("+500 ml"),
+                    ),
 
-                        await WaterService().undo();
+                    ElevatedButton(
+                      onPressed: () => add(1000),
+                      child: const Text("+1000 ml"),
+                    ),
 
-                        refresh();
-
-                      },
+                    OutlinedButton.icon(
+                      onPressed: undo,
                       icon: const Icon(Icons.undo),
                       label: const Text("Undo"),
                     ),
                   ],
                 ),
+
+                const SizedBox(height: 25),
+
+                const Text(
+                  "Today's History",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                if (water.history.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text("No water intake today"),
+                    ),
+                  )
+                else
+                  ...water.history.map(
+                    (e) => ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.water_drop),
+                      ),
+                      title: Text("${e.amount} ml"),
+                      subtitle: Text(e.intakeTime),
+                    ),
+                  ),
               ],
             ),
           ),

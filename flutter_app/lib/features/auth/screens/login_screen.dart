@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../repository/auth_repository.dart';
-import '../../dashboard/dashboard_screen.dart';
-
+// import '../../dashboard/dashboard_screen.dart';
+import 'register_screen.dart';
+import '../../home/home_screen.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -11,20 +12,31 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final email = TextEditingController();
+  final username = TextEditingController();
   final password = TextEditingController();
 
   final auth = AuthRepository();
 
   bool loading = false;
+  bool hidePassword = true;
 
   Future<void> login() async {
+    if (username.text.trim().isEmpty ||
+        password.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Please enter username and password"),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       loading = true;
     });
 
     bool success = await auth.login(
-      email.text.trim(),
+      username.text.trim(),
       password.text.trim(),
     );
 
@@ -32,17 +44,19 @@ class _LoginScreenState extends State<LoginScreen> {
       loading = false;
     });
 
+    if (!mounted) return;
+
     if (success) {
       Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const DashboardScreen(),
-        ),
-      );
+  context,
+  MaterialPageRoute(
+    builder: (_) => const HomeScreen(),
+  ),
+);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Login Failed"),
+          content: Text("Invalid username or password"),
         ),
       );
     }
@@ -50,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    email.dispose();
+    username.dispose();
     password.dispose();
     super.dispose();
   }
@@ -58,83 +72,154 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("DietForAmma"),
-        centerTitle: true,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                const Icon(
-                  Icons.favorite,
-                  size: 90,
-                  color: Colors.pink,
-                ),
-
-                const SizedBox(height: 20),
-
-                const Text(
-                  "Welcome Back",
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xffEC407A),
+              Color(0xffF48FB1),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.favorite,
+                    color: Colors.white,
+                    size: 90,
                   ),
-                ),
 
-                const SizedBox(height: 8),
+                  const SizedBox(height: 15),
 
-                const Text(
-                  "Sign in to continue",
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
+                  const Text(
+                    "DietForAmma",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 40),
+                  const SizedBox(height: 5),
 
-                TextField(
-                  controller: email,
-                  decoration: const InputDecoration(
-                    labelText: "Username",
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person),
+                  const Text(
+                    "Healthy Pregnancy Companion",
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 35),
 
-                TextField(
-                  controller: password,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: "Password",
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock),
-                  ),
-                ),
-
-                const SizedBox(height: 30),
-
-                SizedBox(
-                  width: double.infinity,
-                  height: 55,
-                  child: ElevatedButton(
-                    onPressed: loading ? null : login,
-                    child: loading
-                        ? const CircularProgressIndicator(
-                            color: Colors.white,
-                          )
-                        : const Text(
-                            "Login",
-                            style: TextStyle(fontSize: 18),
+                  Card(
+                    elevation: 8,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          const Text(
+                            "Welcome Back",
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
+
+                          const SizedBox(height: 25),
+
+                          TextField(
+                            controller: username,
+                            decoration: const InputDecoration(
+                              labelText: "Username",
+                              prefixIcon: Icon(Icons.person),
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          TextField(
+                            controller: password,
+                            obscureText: hidePassword,
+                            decoration: InputDecoration(
+                              labelText: "Password",
+                              prefixIcon: const Icon(Icons.lock),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  hidePassword
+                                      ? Icons.visibility
+                                      : Icons.visibility_off,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    hidePassword = !hidePassword;
+                                  });
+                                },
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 30),
+
+                          SizedBox(
+                            width: double.infinity,
+                            height: 55,
+                            child: ElevatedButton(
+                              onPressed: loading ? null : login,
+                              child: loading
+                                  ? const CircularProgressIndicator(
+                                      color: Colors.white,
+                                    )
+                                  : const Text(
+                                      "Login",
+                                      style: TextStyle(fontSize: 18),
+                                    ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          Row(
+                            mainAxisAlignment:
+                                MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                "New Mother?",
+                              ),
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const RegisterScreen(),
+                                    ),
+                                  );
+                                },
+                                child: const Text(
+                                  "Create Account",
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

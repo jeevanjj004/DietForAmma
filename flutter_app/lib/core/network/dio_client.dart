@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../constants/api_constants.dart';
 import '../storage/secure_storage.dart';
 
@@ -15,10 +16,17 @@ class DioClient {
   );
 
   static Future<void> initialize() async {
+    await refreshToken();
+  }
+
+  static Future<void> refreshToken() async {
     final token = await SecureStorage.getToken();
 
-    if (token != null) {
+    if (token != null && token.isNotEmpty) {
       dio.options.headers["Authorization"] = "Bearer $token";
+    } else {
+      dio.options.headers.remove("Authorization");
     }
   }
+  
 }

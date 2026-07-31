@@ -1,27 +1,58 @@
+import 'package:dio/dio.dart';
+
 import '../../core/api/api_client.dart';
 import '../../core/constants/api_constants.dart';
 import 'water_model.dart';
 
 class WaterService {
-  Future<WaterModel> getToday() async {
-    final response =
-        await ApiClient().get("${ApiConstants.water}today/");
+  final ApiClient api = ApiClient();
 
-    return WaterModel.fromJson(response.data);
+  /// Today's water summary
+  Future<WaterTodayModel> fetchToday() async {
+    final Response response = await api.get(
+      "${ApiConstants.water}today/",
+    );
+
+    return WaterTodayModel.fromJson(response.data);
   }
 
+  /// Full history
+  Future<List<WaterModel>> fetchHistory() async {
+    final Response response = await api.get(
+      ApiConstants.water,
+    );
+
+    return (response.data as List)
+        .map(
+          (e) => WaterModel.fromJson(e),
+        )
+        .toList();
+  }
+
+  /// Quick Add
   Future<void> addWater(int amount) async {
-    await ApiClient().post(
-  "${ApiConstants.water}add/",
-  data: {
-    "amount_ml": amount,
-  },
-);
+    await api.post(
+      "${ApiConstants.water}add/",
+      data: {
+        "amount": amount,
+      },
+    );
   }
 
-  Future<void> undo() async {
-    await ApiClient().delete(
+  /// Undo last
+  Future<void> undoLast() async {
+    await api.post(
       "${ApiConstants.water}undo/",
+    );
+  }
+
+  /// Custom amount
+  Future<void> createWater(int amount) async {
+    await api.post(
+      ApiConstants.water,
+      data: {
+        "amount": amount,
+      },
     );
   }
 }

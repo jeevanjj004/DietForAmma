@@ -21,14 +21,14 @@ class ScheduleModel {
 
   factory ScheduleModel.fromJson(Map<String, dynamic> json) {
     return ScheduleModel(
-      id: json["id"],
-      title: json["title"],
-      category: json["category"],
+      id: int.parse(json["id"].toString()),
+      title: json["title"] ?? "",
+      category: json["category"] ?? "",
       description: json["description"] ?? "",
-      scheduleDate: json["schedule_date"],
-      scheduleTime: json["schedule_time"],
-      repeat: json["repeat"],
-      completed: json["completed"],
+      scheduleDate: json["schedule_date"] ?? "",
+      scheduleTime: json["schedule_time"] ?? "",
+      repeat: json["repeat"] ?? "ONCE",
+      completed: json["completed"] ?? false,
     );
   }
 }

@@ -9,6 +9,20 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin notifications =
       FlutterLocalNotificationsPlugin();
 
+  static const AndroidNotificationChannel sosChannel =
+      AndroidNotificationChannel(
+    'sos_alarm_channel',
+    'Emergency SOS',
+    description: 'Emergency SOS Alerts',
+    importance: Importance.max,
+    playSound: true,
+    enableLights: true,
+    enableVibration: true,
+    sound: RawResourceAndroidNotificationSound(
+      'reminder_alarm',
+    ),
+  );
+
   Future<void> initialize() async {
     await Permission.notification.request();
 
@@ -21,6 +35,11 @@ class NotificationService {
     );
 
     await notifications.initialize(settings);
+
+    await notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.createNotificationChannel(sosChannel);
   }
 
   Future<void> showNow({
@@ -28,11 +47,19 @@ class NotificationService {
     required String body,
   }) async {
     const android = AndroidNotificationDetails(
-      'dietforamma_channel',
-      'DietForAmma',
-      channelDescription: 'Pregnancy reminders',
+      'sos_alarm_channel',
+      'Emergency SOS',
+      channelDescription: 'Emergency SOS Alerts',
       importance: Importance.max,
-      priority: Priority.high,
+      priority: Priority.max,
+      playSound: true,
+      enableLights: true,
+      enableVibration: true,
+      sound: RawResourceAndroidNotificationSound(
+        'reminder_alarm',
+      ),
+      fullScreenIntent: true,
+      category: AndroidNotificationCategory.alarm,
     );
 
     const details = NotificationDetails(
@@ -40,7 +67,7 @@ class NotificationService {
     );
 
     await notifications.show(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      999,
       title,
       body,
       details,
