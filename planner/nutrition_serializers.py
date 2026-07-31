@@ -1,21 +1,20 @@
 from rest_framework import serializers
-from .models import Meal, WaterIntake
+
+from .models import WaterIntake
 
 
-class MealSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        model = Meal
-        fields = "__all__"
-        read_only_fields = ["user"]
-
-
-class WaterSerializer(serializers.ModelSerializer):
+class WaterIntakeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WaterIntake
-        fields = "__all__"
-        read_only_fields = [
-            "user",
+        fields = [
+            "id",
+            "amount",
             "intake_time",
+            "intake_date",
+        ]
+        read_only_fields = [
+            "id",
+            "intake_time",
+            "intake_date",
         ]

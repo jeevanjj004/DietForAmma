@@ -22,13 +22,17 @@ class DashboardView(APIView):
             profile = PregnancyProfile.objects.get(user=user)
 
             profile_data = {
-                "age": profile.age,
-                "pregnancy_week": profile.pregnancy_week,
-                "due_date": profile.due_date,
-                "blood_group": profile.blood_group,
-                "doctor_name": profile.doctor_name,
-                "emergency_contact": profile.emergency_contact,
-            }
+    "age": profile.age,
+    "pregnancy_week": profile.pregnancy_week,
+    "pregnancy_day": profile.pregnancy_day,
+    "pregnancy_progress": profile.pregnancy_progress,
+    "blood_group": profile.blood_group,
+    "doctor_name": profile.doctor_name,
+    "hospital_name": profile.hospital_name,
+    "emergency_contact": profile.emergency_contact,
+    "emergency_contact_name": profile.emergency_contact_name,
+    "allergies": profile.allergies,
+}
 
         except PregnancyProfile.DoesNotExist:
 
@@ -42,10 +46,10 @@ class DashboardView(APIView):
         )
 
         appointments = Schedule.objects.filter(
-            user=user,
-            category="APPOINTMENT",
-            completed=False
-        ).order_by("schedule_date")
+    user=user,
+    category="CHECKUP",
+    completed=False
+).order_by("schedule_date")
 
         medicines = Schedule.objects.filter(
             user=user,
